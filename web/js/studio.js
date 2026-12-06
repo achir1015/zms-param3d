@@ -48,12 +48,14 @@ BF.saveFile = async function (name, data, opts) {
   }
   if (IOS()) {
     await fetch('/__save?name=' + encodeURIComponent(name), { method: 'POST', body: bytes });
+    if (BF.LOCAL && BF.LOCAL.logExport) BF.LOCAL.logExport(name, o.target || 'share', bytes.length, ST.meta.id);
     return { path: name, note: '請在跳出的分享選單選「儲存到檔案」或傳到電腦' };
   }
   if (ANDROID()) {
     const r = JSON.parse(window.ZMSAndroid.saveB64(name, b64(bytes), o.mime || 'application/octet-stream'));
-    if (!r.ok) throw new Error(r.error || '存檔失敗');
-    return { path: r.path };
+    if (!(r.ok || r.status === 'ok')) throw new Error(r.message || r.error || '存檔失敗');
+    if (BF.LOCAL && BF.LOCAL.logExport) BF.LOCAL.logExport(name, o.target || 'share', bytes.length, ST.meta.id);
+    return { path: r.path, note: '已存到「下載/參數化建模」，也可以從分享選單傳到電腦或 Bambu Handy' };
   }
   const url = URL.createObjectURL(new Blob([bytes], { type: o.mime || 'application/octet-stream' }));
   const a = h('a', { href: url, download: name });

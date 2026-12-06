@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  * 用 WebView 開啟和線上版同一份網頁（放在 APK 的 assets/web）→ 不用網路也能用。
  * 網頁從 https://appassets.androidplatform.net/ 載入（安全來源：IndexedDB 可以用），
  * 由 shouldInterceptRequest 直接回傳 assets 裡的檔案；教學語音（MP3）、影片支援 Range。
- * 留言板、社團、發送紀錄存在網頁的 IndexedDB；備份檔經 Bridge 存到「下載/參數化建模」再開分享選單。
+ * 作品、版本、使用者存在網頁的 IndexedDB；匯出的模型與備份檔經 Bridge 存到「下載/參數化建模」再開分享選單。
  */
 public class MainActivity extends Activity {
     static final String TAG = "ZMSParamModel";
@@ -42,17 +42,13 @@ public class MainActivity extends Activity {
     // → 自動建立管理員（測試帳號）、載入範例，再跑一輪自我測試，結果寫到 App 外部檔案資料夾的 selftest.json
     static final String AUTOTEST = "setTimeout(async function () { try {"
             + "var st = await BF.get('state');"
-            + "if (!st.has_users) { var r = await BF.api('setup', { uid: 'admin', name: '測試', pw: 'admin123' }); BF.setSession(r.session); await BF.api('demo_load', { history: true }); location.reload(); return; }"
+            + "if (!st.has_users) { var r = await BF.api('setup', { uid: 'admin', name: '測試', pw: 'admin123' }); BF.setSession(r.session); await BF.api('demo_load', {}); location.reload(); return; }"
             + "var R = { version: st.version, platform: st.platform, w: innerWidth, h: innerHeight }, t0 = Date.now();"
             + "try {"
-            + " var bs = await BF.get('boards', {}); R.boards = bs.length;"
-            + " var gs = await BF.get('groups', {}); R.groups = gs.length;"
+            + " var ps = await BF.get('projects', {}); R.projects = ps.length;"
             + " var sx = await BF.get('stats', {}); R.stats = !!sx;"
-            + " var ps = await BF.get('posts', {}); R.posts = ps.length;"
-            + " var q = ps.find(function (p) { return p.status !== 'posted'; }) || ps[0];"
-            + " if (q) { var o = await BF.api('post_open', { id: q.id }); R.post = { group: o.group, link: o.link, text: (o.text || '').length, media: (o.media || []).length };"
-            + "   var img = (o.media || []).find(function (m) { return /^image/.test(m.mime || '') || /\\.(png|jpe?g|webp|gif)$/i.test(m.url || ''); });"
-            + "   if (img) { try { await BF.copyImage(img.url); R.copyImage = true; } catch (e) { R.copyImage = 'ERR ' + e.message; } } }"
+            + " if (ps[0]) { await BF.Studio.open(ps[0].id); await new Promise(function (ok) { setTimeout(ok, 2500); }); var S = BF.Studio.state(); R.opened = { name: S.meta.name, objs: S.data.objects.length };"
+            + "   var sv = await BF.saveFile('selftest.stl', 'solid t\\nendsolid t\\n', { mime: 'model/stl' }); R.save = sv.path; }"
             + " R.copy = await BF.copyText('資料助秘自我測試');"
             + " R.paste = await BF.pasteText();"
             + " var u = await BF.api('update_check', {}); R.update = u.none ? u.msg : ('new ' + u.version);"
@@ -252,7 +248,7 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
-    /** 返回鍵：先關對話框與選單、再回上一頁（線上留言板預覽 → 管理畫面）；按兩次才離開 */
+    /** 返回鍵：先關對話框與選單；按兩次才離開 */
     @Override
     public void onBackPressed() {
         web.evaluateJavascript("(function(){try{var m=document.querySelector('.menu');if(m){m.remove();return true}"

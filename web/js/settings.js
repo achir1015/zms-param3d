@@ -18,7 +18,7 @@
       const grid = h('div', { class: 'sgrid' });
       const t = S.cfg.tools || {};
       grid.append(card('🎓', '虛擬測試範例（學習與測試）', '載入 8 個示範作品：收納盒、齒輪組、手機架、電子盒（3D列印）、VR 森林小屋、寶箱木桶（遊戲）、復古收音機、機器人（產品原型）。可以直接調參數、匯出、送 Bambu Studio 練習，練完一鍵清除。',
-        [BF.can('MODEL', 2) ? B('載入範例', St.loadDemo, 'primary') : null, BF.can('MODEL', 2) ? B('清除範例', clearDemo) : null], 'set-demo'));
+        [BF.can('SYS', 2) ? B('載入範例', St.loadDemo, 'primary') : h('span', { class: 'hint' }, '（請系統管理員載入）'), BF.can('SYS', 2) ? B('清除範例', clearDemo) : null], 'set-demo'));
       grid.append(card('🤖', '我的人工智慧金鑰', '用一句話產生模型時，可選 Claude、DeepSeek、Kimi、千問、OpenAI。金鑰存在您自己的帳號設定裡，費用由您自己的帳戶負擔；沒有金鑰也能用免費的「本機規則」。目前已填：' + (PROV.filter((p) => (S.pref.ai_keys || {})[p[0]]).map((p) => p[1]).join('、') || '無'),
         [BF.can('AI', 2) ? B('設定金鑰', aiKeys, 'primary') : h('span', { class: 'hint' }, '（沒有人工智慧權限）')], 'set-ai'));
       if (!BF.LOCAL) grid.append(card('🖨', '列印與匯出', '預設印表機 ' + (PRN.find((p) => p[0] === S.cfg.printer) || PRN[0])[1] + '、線材 ' + (S.cfg.material || 'PLA') + '。匯出資料夾：' + (S.cfg.out_dir_eff || '') + '。Bambu Studio：' + (t.bambu ? '✅ 已找到' : '❌ 未找到') + '；DesignSpark Mechanical：' + (t.dsm ? '✅ 已找到' : '❌ ' + (t.dsm_note || '未找到')) + '。',

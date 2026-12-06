@@ -5,8 +5,8 @@ import WebKit
 
 /// 資料助秘參數化建模 — iPhone／iPad 版
 /// WKWebView 開啟 App 內建的網頁（和線上版同一份程式），由 LocalServer 在 127.0.0.1 提供 → 不用網路也能用。
-/// 留言板、社團、發送紀錄存在網頁的 IndexedDB；備份檔經 LocalServer 傳回 App，再用分享選單存到檔案或傳出去；
-/// 發文內容與圖片由 App 放進剪貼簿，再到 FB App 的社團貼上。
+/// 作品、版本、使用者存在網頁的 IndexedDB；匯出的 STL／3MF／GLB 與備份檔經 LocalServer 傳回 App，
+/// 再用分享選單存到「檔案」、傳給 Bambu Handy、LINE 或 AirDrop 到電腦。
 @main
 struct ZMSParamModelApp: App {
     init() {
@@ -58,20 +58,14 @@ final class Web: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate
         if ProcessInfo.processInfo.arguments.contains("-autotest") {
             cfg.userContentController.addUserScript(WKUserScript(source: """
                 setTimeout(async function () { try {
-                  if (location.pathname.indexOf('/b/') >= 0) return;
-                  var st = await BF.get('state');
-                  if (!st.has_users) { var r = await BF.api('setup', { uid: 'admin', name: '測試', pw: 'admin123' }); BF.setSession(r.session); await BF.api('demo_load', { history: true }); location.reload(); return; }
+                                    var st = await BF.get('state');
+                  if (!st.has_users) { var r = await BF.api('setup', { uid: 'admin', name: '測試', pw: 'admin123' }); BF.setSession(r.session); await BF.api('demo_load', {}); location.reload(); return; }
                   // 實機自我測試：結果與截圖寫到 App 的 Documents/selftest.*（xcrun devicectl device copy from 取回）
                   var R = { version: st.version, platform: st.platform, w: innerWidth, h: innerHeight }, t0 = Date.now();
                   try {
-                    var bs = await BF.get('boards', {}); R.boards = bs.length;
-                    var gs = await BF.get('groups', {}); R.groups = gs.length;
+                    var ps = await BF.get('projects', {}); R.projects = ps.length;
                     var sx = await BF.get('stats', {}); R.stats = !!sx;
-                    var ps = await BF.get('posts', {}); R.posts = ps.length;
-                    var q = ps.find(function (p) { return p.status !== 'posted'; }) || ps[0];
-                    if (q) { var o = await BF.api('post_open', { id: q.id }); R.post = { group: o.group, link: o.link, text: (o.text || '').length, media: (o.media || []).length }; }
-                    R.copy = await BF.copyText('資料助秘自我測試');
-                    R.paste = await BF.pasteText();
+                    if (ps[0]) { await BF.Studio.open(ps[0].id); await new Promise(function (ok) { setTimeout(ok, 2500); }); var S = BF.Studio.state(); R.opened = { name: S.meta.name, objs: S.data.objects.length, meshes: S.viewer ? 1 : 0 }; }
                     var u = await BF.api('update_check', {}); R.update = u.none ? u.msg : ('new ' + u.version);
                   } catch (e) { R.error = String(e && e.message || e); }
                   R.ms = Date.now() - t0;
@@ -93,7 +87,7 @@ final class Web: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate
         view.scrollView.backgroundColor = view.backgroundColor
         view.scrollView.bounces = false
         view.scrollView.contentInsetAdjustmentBehavior = .never
-        view.allowsBackForwardNavigationGestures = true        // 從線上留言板預覽頁滑回管理畫面
+        view.allowsBackForwardNavigationGestures = false
         if #available(iOS 16.4, *) { view.isInspectable = true }
         view.load(URLRequest(url: LocalServer.shared.url))
     }
@@ -124,7 +118,7 @@ final class Web: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDelegate
         decisionHandler(.allow)
     }
     func webView(_ w: WKWebView, createWebViewWith c: WKWebViewConfiguration, for a: WKNavigationAction, windowFeatures f: WKWindowFeatures) -> WKWebView? {
-        // 「在新分頁開啟」（線上留言板預覽）：App 只有一個畫面 → 在同一個畫面打開，左緣滑回來
+        // 「在新分頁開啟」：App 只有一個畫面 → 本機頁在同一個畫面打開，外部網址用 Safari
         if let u = a.request.url {
             if u.host == "127.0.0.1" { w.load(URLRequest(url: u)) } else { UIApplication.shared.open(u) }
         }

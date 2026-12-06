@@ -5,7 +5,7 @@ import Network
 /// 用 http://127.0.0.1 載入才算「安全來源」：IndexedDB、pdf.js 的模組都能正常使用。
 /// 固定埠號（和資料助秘／小柯系列其他 App 錯開），菜單與訂單資料（IndexedDB）綁在這個網址上，每次開啟都還在。
 /// - GET：網頁檔案，支援 Range（影片、音樂一定會用 Range）
-/// - POST /__save?name=檔名：網頁的備份檔（.json）傳進來 → 存到暫存資料夾 → 開分享選單（存到照片、檔案、LINE…）
+/// - POST /__save?name=檔名：網頁匯出的模型（STL／3MF／GLB…）或備份檔傳進來 → 存到暫存資料夾 → 開分享選單（存到照片、檔案、LINE…）
 final class LocalServer {
     static let shared = LocalServer()
     private(set) var port: UInt16 = 48701

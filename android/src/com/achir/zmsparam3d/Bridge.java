@@ -21,7 +21,7 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * 網頁呼叫的 Android 功能（window.ZMSAndroid）：
- * 備份檔存到「下載/參數化建模」＋分享選單、發文內容與圖片放進剪貼簿（到 FB App 長按貼上）、開網址、版本資訊。
+ * 匯出的模型與備份檔存到「下載/參數化建模」＋分享選單、剪貼簿（分享連結）、開網址、版本資訊。
  * JavaScript 介面在背景執行緒執行；回傳值一律是 JSON 字串。
  */
 final class Bridge {
@@ -53,14 +53,25 @@ final class Bridge {
     /** 備份檔（文字）：存到「下載/參數化建模」再開分享選單（LINE、雲端硬碟、Email…） */
     @JavascriptInterface
     public String saveText(String name, String text) {
+        return save(name, text.getBytes(StandardCharsets.UTF_8), "application/json", "分享備份檔");
+    }
+
+    /** 匯出的模型（STL／3MF／OBJ／GLB／ZIP／PNG，base64）：存到「下載/參數化建模」再開分享選單（Bambu Handy、雲端硬碟、LINE…） */
+    @JavascriptInterface
+    public String saveB64(String name, String b64, String mime) {
+        try {
+            return save(name, android.util.Base64.decode(b64, android.util.Base64.DEFAULT), mime == null || mime.isEmpty() ? "application/octet-stream" : mime, "分享模型檔");
+        } catch (Exception e) { return err(e); }
+    }
+
+    String save(String name, byte[] data, String mime, String title) {
         try {
             name = name.replaceAll("[\\\\/:*?\"<>|]", "_");
-            byte[] data = text.getBytes(StandardCharsets.UTF_8);
             Uri uri = null;
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-                v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
                 v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/參數化建模");
                 v.put(MediaStore.MediaColumns.IS_PENDING, 1);
                 ContentResolver cr = a.getContentResolver();
@@ -76,9 +87,9 @@ final class Bridge {
             }
             final Uri u = uri;
             if (u != null) a.runOnUiThread(() -> {
-                Intent send = new Intent(Intent.ACTION_SEND).setType("application/json").putExtra(Intent.EXTRA_STREAM, u)
+                Intent send = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, u)
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                try { a.startActivity(Intent.createChooser(send, "分享備份檔").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (Exception ignored) { }
+                try { a.startActivity(Intent.createChooser(send, title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (Exception ignored) { }
             });
             return ok("path", "下載/參數化建模/" + name);
         } catch (Exception e) { return err(e); }
@@ -119,7 +130,7 @@ final class Bridge {
             byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
             if (mime == null || !mime.startsWith("image/")) mime = "image/png";
             String ext = mime.contains("jpeg") || mime.contains("jpg") ? ".jpg" : mime.contains("gif") ? ".gif" : mime.contains("webp") ? ".webp" : ".png";
-            String name = "fbboard-" + System.currentTimeMillis() + ext;
+            String name = "param3d-" + System.currentTimeMillis() + ext;
             Uri uri;
             ContentResolver cr = a.getContentResolver();
             ContentValues v = new ContentValues();

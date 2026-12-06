@@ -116,6 +116,21 @@ def main():
         img.resize((n, n), Image.LANCZOS).save(os.path.join(out, "icon-%d.png" % n))
     os.makedirs(os.path.join(HERE, "packaging"), exist_ok=True)
     img.save(os.path.join(HERE, "packaging", "icon.ico"), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    # 手機：Android 各解析度、iOS App 圖示（不能有透明 → 鋪滿底色）、iOS 線上安裝頁
+    sq = Image.new("RGBA", img.size, img.getpixel((img.width // 2, 40)))
+    sq.alpha_composite(img)
+    sq = sq.convert("RGB")
+    for dname, n in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
+        dd = os.path.join(HERE, "android", "res", "mipmap-" + dname)
+        os.makedirs(dd, exist_ok=True)
+        img.resize((n, n), Image.LANCZOS).save(os.path.join(dd, "ic_launcher.png"))
+    ios = os.path.join(HERE, "ios", "ZMSParamModel", "Assets.xcassets", "AppIcon.appiconset", "icon-1024.png")
+    if os.path.isdir(os.path.dirname(ios)):
+        sq.resize((1024, 1024), Image.LANCZOS).save(ios)
+    di = os.path.join(HERE, "docs", "ios")
+    if os.path.isdir(di):
+        for n in (512, 180, 57):
+            sq.resize((n, n), Image.LANCZOS).save(os.path.join(di, "icon-%d.png" % n))
     print("ok")
 
 

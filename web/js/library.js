@@ -25,12 +25,12 @@ function draw() {
   root.append(h('div', { class: 'toolbar', id: 'lb-bar' },
     BF.can('MODEL', 2) ? h('button', { class: 'btn primary', id: 'lb-new', onclick: async () => { BF.go('studio'); setTimeout(() => BF.Studio.newProject().catch(BF.err), 50); } }, '＋ 新作品') : null,
     q, seg, mineL, h('span', { style: { flex: 1 } }),
-    BF.can('MODEL', 2) ? h('button', { class: 'btn', onclick: () => BF.Settings.loadDemo() }, '🎓 載入範例') : null));
+    BF.can('SYS', 2) ? h('button', { class: 'btn', onclick: () => BF.Settings.loadDemo() }, '🎓 載入範例') : null));
   const sc = h('div', { class: 'scroll' });
   root.append(sc);
   if (!L.rows.length) {
     sc.append(h('div', { class: 'empty' }, L.q || L.purpose || L.mine ? '沒有符合的作品' : '作品庫是空的。', h('br'), h('br'),
-      BF.can('MODEL', 2) && !L.q ? h('button', { class: 'btn primary', onclick: () => BF.Settings.loadDemo() }, '🎓 載入 8 個虛擬測試範例') : null));
+      BF.can('SYS', 2) && !L.q ? h('button', { class: 'btn primary', onclick: () => BF.Settings.loadDemo() }, '🎓 載入 8 個虛擬測試範例') : null));
     return;
   }
   const cnt = { print: 0, vr: 0, game: 0, proto: 0 };
