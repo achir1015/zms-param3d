@@ -1,5 +1,6 @@
 # 資料助秘參數化建模
-<img width="995" height="801" alt="資料助秘參數化建模（線上版）-screenshot" src="https://github.com/user-attachments/assets/35b42508-bd58-49c0-be33-7aaf7243faee" />
+<img width="800" height="491" alt="image" src="https://github.com/user-attachments/assets/c38fc027-7366-48b7-bd75-3d3777820a59" />
+
 
 用一句話或模型庫產生**參數化 3D 模型**，拉滑桿即時改尺寸、換顏色材質貼圖，檢查後一鍵：
 
